@@ -1,0 +1,28 @@
+// Handmatige browsertest: npm run build && node tests/e2e.mjs
+import { chromium } from "playwright";
+import { spawn } from "node:child_process";
+const srv = spawn("npx", ["vite", "preview", "--port", "4173"], { stdio: "ignore" });
+await new Promise((r) => setTimeout(r, 2500));
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1000, height: 600 } });
+const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
+await p.goto("http://localhost:4173/");
+const ok = (c, m) => { if (!c) { console.error("FAIL", m); process.exitCode = 1; } else console.log("ok", m); };
+const size = await p.evaluate(() => { const c = document.getElementById("game"); return [c.width, c.height, getComputedStyle(c).imageRendering, document.getElementById("app").offsetWidth]; });
+ok(size[0] === 320 && size[1] === 180 && size[3] % 320 === 0, "lage resolutie, gehele schaal " + size);
+await p.click("[data-a=play]");
+await p.keyboard.press("Space");
+await p.waitForTimeout(300);
+await p.keyboard.press("Escape");
+ok(await p.evaluate(() => __game.state) === "pause", "pauze");
+await p.keyboard.press("Escape");
+ok(await p.evaluate(() => __game.state) === "play", "verder");
+await p.waitForFunction(() => __game.state === "over", null, { timeout: 30000 });
+ok(true, "game over na botsing");
+await p.waitForSelector(".big-score");
+await p.click("[data-a=play]");
+ok(await p.evaluate(() => __game.state) === "play", "herstart");
+await p.evaluate(() => { const s = JSON.parse(localStorage.getItem("kattenrunner.save.v2")); return s; }).then((s) => ok(s && s.best >= 0, "opgeslagen in localStorage"));
+await p.screenshot({ path: "shots/play.png" });
+ok(errs.length === 0, "geen scriptfouten " + errs.join());
+await b.close(); srv.kill();
