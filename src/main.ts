@@ -30,6 +30,8 @@ function lane(level: number, track: "free" | "premium"): string {
   const label = r.skin ? `Skin ${SKINS.find((s) => s.id === r.skin)!.name.split(" ")[0]}` : `🪙 ${r.coins}`;
   return `<div class="step ${open ? "open" : ""}"><small>Niv. ${level}</small><b>${label}</b>${got ? `<span class="tag">Opgehaald</span>` : `<button class="btn small gold" data-a="season-claim" data-track="${track}" data-id="${level}" ${open ? "" : "disabled"}>Ophalen</button>`}</div>`;
 }
+const iosHint = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator as unknown as { standalone?: boolean }).standalone
+  ? `<p class="hint ios-tip">Op je beginscherm: tik op Deel en kies Zet op beginscherm.</p>` : "";
 const back = `<button class="btn ghost" data-a="menu">Terug</button>`;
 
 function render(): void {
@@ -39,8 +41,8 @@ function render(): void {
     ui.innerHTML = `<div class="panel center"><h1>Kattenrunner</h1><p class="sub">Ren over de daken van de stad!</p>
       <button class="btn big" data-a="play">Spelen</button>
       <div class="row"><button class="btn" data-a="shop">Winkel</button><button class="btn" data-a="missions">Missies</button><button class="btn" data-a="season">Seizoen</button></div>
-      <p class="hint">Spatie of pijl omhoog: springen. Pijl omlaag: bukken.<br>Aanraken: links tikken = springen, rechts vasthouden = bukken.</p>
-      <p class="best">Record: ${save.best} m</p></div>
+      <p class="hint">Spatie of pijl omhoog: springen. Pijl omlaag: bukken.<br>Aanraken: tik of veeg omhoog = springen, veeg omlaag of knop = bukken.</p>
+      <p class="best">Record: ${save.best} m</p>${iosHint()}</div>
       <div class="top">${coinsBadge()}${muteBtn()}</div>${t}`;
   } else if (screen === "shop") {
     ui.innerHTML = `<div class="panel"><h2>Winkel</h2><div class="grid">${SKINS.map((s) => {
@@ -75,7 +77,7 @@ function render(): void {
     ui.innerHTML = `<div class="panel center"><h2>Pauze</h2><button class="btn big" data-a="resume">Verder</button><button class="btn" data-a="menu">Menu</button></div>`;
   } else if (screen === "play") {
     ui.innerHTML = `<div class="hud"><span class="badge">📏 <b id="score">0</b> m</span><span class="badge">🪙 <b id="runcoins">0</b></span><button class="icon" data-a="pause" aria-label="Pauze">⏸</button>${muteBtn()}</div>
-      <div class="zones"><span>springen</span><span>bukken</span></div>`;
+      <button class="pad jump" data-pad="jump" aria-label="Springen">&#9650; Spring</button><button class="pad duck" data-pad="duck" aria-label="Bukken">&#9660; Buk</button>`;
   } else {
     const r = lastResult!;
     ui.innerHTML = `<div class="panel center"><h2>Au! Game over</h2><p class="big-score">${r.score} m</p>
@@ -155,17 +157,32 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => { if (["ArrowDown", "KeyS"].includes(e.code)) game.duck(false); });
 
-// invoer: aanraken (linkerhelft springt, rechterhelft vasthouden bukt)
+// invoer: aanraken (tik of veeg omhoog = springen, veeg omlaag = bukken, knoppen onderin)
 const stage = document.getElementById("app")!;
+let start: { x: number; y: number; id: number; acted: boolean } | null = null;
 stage.addEventListener("pointerdown", (e) => {
-  if (screen !== "play" || (e.target as HTMLElement).closest("button")) return;
-  const r = stage.getBoundingClientRect();
-  if (e.clientX - r.left < r.width / 2) game.jump(); else game.duck(true);
+  if (screen !== "play") return;
+  const pad = (e.target as HTMLElement).closest<HTMLElement>("[data-pad]");
+  if (pad) { if (pad.dataset.pad === "jump") game.jump(); else game.duck(true); return; }
+  if ((e.target as HTMLElement).closest("button")) return;
+  start = { x: e.clientX, y: e.clientY, id: e.pointerId, acted: false };
 });
-const release = () => game.duck(false);
+stage.addEventListener("pointermove", (e) => {
+  if (!start || start.id !== e.pointerId || start.acted) return;
+  const dy = e.clientY - start.y;
+  if (dy < -25) { game.jump(); start.acted = true; } else if (dy > 25) { game.duck(true); start.acted = true; }
+});
+const release = (e: PointerEvent) => {
+  if (start && start.id === e.pointerId) { if (!start.acted) game.jump(); start = null; }
+  game.duck(false);
+};
 addEventListener("pointerup", release);
 addEventListener("pointercancel", release);
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 
 render();
 (window as unknown as { __game: Game }).__game = game;
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}

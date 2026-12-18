@@ -54,7 +54,10 @@ export class Game {
 
   /** Gehele schaalfactor: elke pixel van 320x180 wordt k x k schermpixels. */
   private resize(): void {
-    const k = Math.max(1, Math.floor(Math.min(innerWidth / W, innerHeight / H)));
+    const cs = getComputedStyle(document.body);
+    const w = innerWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const h = innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const k = Math.max(1, Math.floor(Math.min(w / W, h / H)));
     this.host.style.width = `${W * k}px`;
     this.host.style.height = `${H * k}px`;
   }

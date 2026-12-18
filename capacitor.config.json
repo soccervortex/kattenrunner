@@ -1,0 +1,1 @@
+{ "appId": "nl.kattenrunner.app", "appName": "Kattenrunner", "webDir": "dist", "backgroundColor": "#140a20", "android": { "allowMixedContent": false } }

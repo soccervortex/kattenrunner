@@ -1,0 +1,27 @@
+name: Android APK
+on:
+  push: { branches: [main], tags: ["v*"] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug
+        working-directory: android
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk kattenrunner.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: kattenrunner-apk, path: kattenrunner.apk }
+      - name: Release "latest"
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest kattenrunner.apk --title "Kattenrunner Android (debug APK)" --notes "Automatisch gebouwde debug APK van main." --target "${{ github.sha }}"
