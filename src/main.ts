@@ -159,28 +159,38 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => { if (["ArrowDown", "KeyS"].includes(e.code)) game.duck(false); });
 
-// invoer: aanraken (veeg links of rechts = baan wisselen, veeg omhoog = springen, veeg omlaag = bukken, knoppen onderin)
+// invoer: aanraken. Alles reageert direct op pointerdown/pointermove (geen wachten op loslaten).
+// Veeg links/rechts = baan, omhoog = springen, omlaag = bukken, tik = springen, knoppen onderin.
 const stage = document.getElementById("app")!;
-let start: { x: number; y: number; id: number; acted: boolean } | null = null;
+const SWIPE = 18;
+let start: { x: number; y: number; id: number; acted: boolean; t: number } | null = null;
+let duckId: number | null = null;
 stage.addEventListener("pointerdown", (e) => {
+  sfx.unlock();
   if (screen !== "play") return;
   const pad = (e.target as HTMLElement).closest<HTMLElement>("[data-pad]");
-  if (pad) { if (pad.dataset.pad === "jump") game.jump(); else game.duck(true); return; }
+  if (pad) {
+    e.preventDefault();
+    if (pad.dataset.pad === "jump") game.jump(); else { duckId = e.pointerId; game.duck(true); }
+    return;
+  }
   if ((e.target as HTMLElement).closest("button")) return;
-  start = { x: e.clientX, y: e.clientY, id: e.pointerId, acted: false };
-});
+  start = { x: e.clientX, y: e.clientY, id: e.pointerId, acted: false, t: performance.now() };
+}, { passive: false });
 stage.addEventListener("pointermove", (e) => {
-  if (!start || start.id !== e.pointerId || start.acted) return;
+  if (!start || start.id !== e.pointerId) return;
   const dy = e.clientY - start.y, dx = e.clientX - start.x;
-  if (Math.abs(dx) > 25 && Math.abs(dx) > Math.abs(dy)) { game.moveLane(dx < 0 ? -1 : 1); start.x = e.clientX; start.y = e.clientY; return; }
-  if (dy < -25) { game.jump(); start.acted = true; } else if (dy > 25) { game.duck(true); start.acted = true; }
+  if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) { game.moveLane(dx < 0 ? -1 : 1); start.x = e.clientX; start.y = e.clientY; start.acted = true; return; }
+  if (dy < -SWIPE) { game.jump(); start.acted = true; start.y = e.clientY; }
+  else if (dy > SWIPE) { game.duck(true); duckId = e.pointerId; start.acted = true; start.y = e.clientY; }
 });
 const release = (e: PointerEvent) => {
-  if (start && start.id === e.pointerId) { if (!start.acted) game.jump(); start = null; }
-  game.duck(false);
+  if (start && start.id === e.pointerId) { if (!start.acted && performance.now() - start.t < 300) game.jump(); start = null; }
+  if (duckId === e.pointerId) { duckId = null; game.duck(false); }
 };
 addEventListener("pointerup", release);
 addEventListener("pointercancel", release);
+game.onAutoPause = () => { if (screen === "play") { game.togglePause(); go("pause"); } };
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 
 render();

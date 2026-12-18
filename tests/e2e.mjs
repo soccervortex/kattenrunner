@@ -11,7 +11,7 @@ try {
     const errs = []; p.on("pageerror", (e) => errs.push(String(e)));
     await p.goto("http://localhost:4173/");
     const size = await p.evaluate(() => { const c = document.getElementById("game"); return [c.width, c.height, document.getElementById("app").offsetWidth]; });
-    ok(size[0] === 320 && size[1] === 180 && size[2] % 320 === 0, `${name}: gehele schaal ${size}`);
+    ok(size[0] === 320 && size[1] === 180 && size[2] >= 320, `${name}: schaal vult scherm ${size}`);
     const man = await p.evaluate(async () => { const r = await fetch(document.querySelector("link[rel=manifest]").href); return r.json(); });
     ok(man.display === "standalone" && man.icons.some((i) => i.purpose === "maskable") && man.icons.some((i) => i.sizes === "512x512"), `${name}: manifest`);
     ok(await p.evaluate(() => !!document.querySelector("link[rel=apple-touch-icon]")), `${name}: apple-touch-icon`);

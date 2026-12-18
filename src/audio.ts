@@ -25,6 +25,7 @@ function tone(freq: number, dur: number, type: OscillatorType = "square", vol = 
 }
 
 export const sfx = {
+  unlock: () => { try { ctx ??= new AudioContext(); if (ctx.state === "suspended") void ctx.resume(); } catch { /* geen audio */ } },
   jump: () => tone(300, 0.16, "triangle", 0.1, 620),
   duck: () => tone(220, 0.1, "triangle", 0.08, 140),
   coin: () => { tone(880, 0.07, "square", 0.04); tone(1320, 0.12, "square", 0.04, undefined, 0.06); },

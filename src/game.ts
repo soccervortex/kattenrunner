@@ -22,6 +22,7 @@ export class Game {
   skin: Skin = SKINS[0];
   onEnd: (r: RunResult) => void = () => {};
   onCoin: () => void = () => {};
+  onAutoPause: () => void = () => {};
   /** Voor tests: vervangbare random. */
   rand: () => number = Math.random;
   private ctx: CanvasRenderingContext2D;
@@ -47,6 +48,8 @@ export class Game {
     this.ctx.imageSmoothingEnabled = false;
     this.resize();
     addEventListener("resize", () => this.resize());
+    addEventListener("orientationchange", () => setTimeout(() => this.resize(), 150));
+    document.addEventListener("visibilitychange", () => { this.last = 0; this.acc = 0; if (document.hidden && this.state === "play") this.onAutoPause(); });
     requestAnimationFrame((n) => this.frame(n));
   }
 
@@ -54,14 +57,15 @@ export class Game {
   get coinCount(): number { return this.stats.coins; }
   get activeObstacles(): number { return this.obstacles.items.filter((o) => o.active).length; }
 
-  /** Gehele schaalfactor: elke pixel van 320x180 wordt k x k schermpixels. */
+  /** Schaal: past 320x180 zo groot mogelijk in het scherm (ook niet-geheel). */
   private resize(): void {
     const cs = getComputedStyle(document.body);
     const w = innerWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const h = innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const k = Math.max(1, Math.floor(Math.min(w / W, h / H)));
-    this.host.style.width = `${W * k}px`;
-    this.host.style.height = `${H * k}px`;
+    const k = Math.max(0.5, Math.min(w / W, h / H));
+    const nw = `${Math.floor(W * k)}px`, nh = `${Math.floor(H * k)}px`;
+    if (this.host.style.width !== nw) this.host.style.width = nw;
+    if (this.host.style.height !== nh) this.host.style.height = nh;
   }
 
   start(): void {
@@ -147,7 +151,9 @@ export class Game {
     const dt = Math.min(C.maxFrame, (now - (this.last || now)) / 1000);
     this.last = now;
     this.acc += dt;
-    while (this.acc >= C.fixedStep) { this.update(C.fixedStep); this.acc -= C.fixedStep; }
+    let n = 0;
+    while (this.acc >= C.fixedStep && n++ < 6) { this.update(C.fixedStep); this.acc -= C.fixedStep; }
+    if (this.acc > C.fixedStep) this.acc = 0;
     this.shake = Math.max(0, this.shake - dt);
     this.draw();
     requestAnimationFrame((n) => this.frame(n));
