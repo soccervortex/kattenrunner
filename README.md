@@ -11,7 +11,7 @@ Pixel art endless runner (320x180, Canvas, TypeScript, Vite).
 - Online: https://soccervortex.github.io/kattenrunner/
 - iPhone: open de link in Safari, tik op Deel en kies Zet op beginscherm (installeert als app, werkt offline).
 - Android: download `kattenrunner.apk` bij [Releases](https://github.com/soccervortex/kattenrunner/releases/latest) (of als artifact bij de workflow "Android APK"). Het is een debug-APK; sta installatie van onbekende bronnen toe.
-- PC: spatie of pijl omhoog springt, pijl omlaag bukt, P pauzeert.
+- PC: pijl links/rechts (of A/D) wisselt van baan, spatie of pijl omhoog springt, pijl omlaag bukt, P pauzeert.
 
 ## Bouwen
 - Pages: workflow `pages.yml` test, bouwt en deployt bij elke push op main (vite `base: "./"`).
