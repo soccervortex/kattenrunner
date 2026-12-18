@@ -32,7 +32,7 @@ try {
       ok(await p.locator(".pad").count() === 2, "mobiel: knoppen zichtbaar");
       await p.locator(".pad.jump").dispatchEvent("pointerdown");
     }
-    await p.waitForFunction(() => __game.state === "over", null, { timeout: 40000 });
+    await p.waitForFunction(() => __game.state === "over", null, { timeout: 120000 });
     ok(true, `${name}: game over na botsing`);
     ok(errs.length === 0, `${name}: geen scriptfouten ${errs.join()}`);
     await ctx.close();

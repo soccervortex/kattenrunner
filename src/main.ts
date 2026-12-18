@@ -41,7 +41,7 @@ function render(): void {
     ui.innerHTML = `<div class="panel center"><h1>Kattenrunner</h1><p class="sub">Ren over de daken van de stad!</p>
       <button class="btn big" data-a="play">Spelen</button>
       <div class="row"><button class="btn" data-a="shop">Winkel</button><button class="btn" data-a="missions">Missies</button><button class="btn" data-a="season">Seizoen</button></div>
-      <p class="hint">Spatie of pijl omhoog: springen. Pijl omlaag: bukken.<br>Aanraken: tik of veeg omhoog = springen, veeg omlaag of knop = bukken.</p>
+      <p class="hint">Spatie of pijl omhoog: springen. Pijl omlaag: bukken.<br>Aanraken: veeg links of rechts = baan wisselen, veeg omhoog = springen, veeg omlaag of knop = bukken.</p>
       <p class="best">Record: ${save.best} m</p>${iosHint()}</div>
       <div class="top">${coinsBadge()}${muteBtn()}</div>${t}`;
   } else if (screen === "shop") {
@@ -154,10 +154,12 @@ addEventListener("keydown", (e) => {
   }
   if (["Space", "ArrowUp", "KeyW"].includes(e.code)) { e.preventDefault(); game.jump(); }
   if (["ArrowDown", "KeyS"].includes(e.code)) { e.preventDefault(); game.duck(true); }
+  if (["ArrowLeft", "KeyA"].includes(e.code)) { e.preventDefault(); game.moveLane(-1); }
+  if (["ArrowRight", "KeyD"].includes(e.code)) { e.preventDefault(); game.moveLane(1); }
 });
 addEventListener("keyup", (e) => { if (["ArrowDown", "KeyS"].includes(e.code)) game.duck(false); });
 
-// invoer: aanraken (tik of veeg omhoog = springen, veeg omlaag = bukken, knoppen onderin)
+// invoer: aanraken (veeg links of rechts = baan wisselen, veeg omhoog = springen, veeg omlaag = bukken, knoppen onderin)
 const stage = document.getElementById("app")!;
 let start: { x: number; y: number; id: number; acted: boolean } | null = null;
 stage.addEventListener("pointerdown", (e) => {
@@ -169,7 +171,8 @@ stage.addEventListener("pointerdown", (e) => {
 });
 stage.addEventListener("pointermove", (e) => {
   if (!start || start.id !== e.pointerId || start.acted) return;
-  const dy = e.clientY - start.y;
+  const dy = e.clientY - start.y, dx = e.clientX - start.x;
+  if (Math.abs(dx) > 25 && Math.abs(dx) > Math.abs(dy)) { game.moveLane(dx < 0 ? -1 : 1); start.x = e.clientX; start.y = e.clientY; return; }
   if (dy < -25) { game.jump(); start.acted = true; } else if (dy > 25) { game.duck(true); start.acted = true; }
 });
 const release = (e: PointerEvent) => {
